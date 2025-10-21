@@ -1,0 +1,160 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Pathfinding Visualizer</title>
+  <link rel="stylesheet" href="styles.css" />
+  <link rel="icon" type="image/png" href="OIP.png" />
+</head>
+<body>
+  <div class="app">
+    <header>
+      <div class="header-top">
+        <img id="site-logo" src="OIP.png" alt="Pathfinding Visualizer logo" />
+        <h1>Pathfinding Visualizer</h1>
+      </div>
+      <p class="subtitle">Interactive visualizations: BFS, DFS, Dijkstra, A* — weights, mazes, themes</p>
+    </header>
+
+    <aside class="panel">
+      <div class="control-group">
+        <label for="algorithm">Algorithm</label>
+        <select id="algorithm">
+          <option value="dijkstra">Dijkstra</option>
+          <option value="astar">A*</option>
+          <option value="bfs">BFS</option>
+          <option value="dfs">DFS</option>
+        </select>
+      </div>
+
+      <div class="control-row">
+          <button id="startBtn">Start</button>
+          <button id="resetBtn">Reset</button>
+          <button id="fastForwardBtn" class="fast-forward" aria-pressed="false" title="Toggle fast-forward animation">Fast Forward</button>
+      </div>
+
+      <div class="control-row">
+        <button id="clearWallsBtn">Clear Walls</button>
+        <button id="mazeBtn">Random Maze</button>
+      </div>
+
+      <div class="control-group">
+        <label for="gridSize">Grid Size</label>
+        <input id="gridSize" type="range" min="12" max="36" value="20" />
+      </div>
+
+      <div class="control-group">
+        <label for="speed">Animation Speed</label>
+        <input id="speed" type="range" min="5" max="200" value="30" />
+      </div>
+
+      <div class="control-group checkbox-row">
+        <label><input id="toggleWeights" type="checkbox" /> Enable Weights (shift+click)</label>
+      </div>
+
+      <div class="control-group weight-control">
+        <label for="weightValue">Weight value</label>
+        <input id="weightValue" type="number" min="2" max="50" value="5" />
+        <small class="muted">Choose how heavy a weighted node becomes (higher = costlier).</small>
+      </div>
+
+      <div class="control-row">
+        <button id="guideBtn" class="primary">Guide &amp; Learn</button>
+      </div>
+
+      <div class="control-group checkbox-row">
+        <label><input id="darkMode" type="checkbox" /> Dark Mode</label>
+      </div>
+
+      <div class="stats" aria-live="polite">
+        <div>Visited: <span id="statVisited">0</span></div>
+        <div>Path length: <span id="statPath">0</span></div>
+        <div>Time: <span id="statTime">0 ms</span></div>
+      </div>
+
+      <small class="hint">Left click: wall / set start/end when holding S or E keys. Shift+click or right-click: add weight.</small>
+    </aside>
+
+    <main>
+      <div class="grid-wrap">
+        <div id="grid" class="grid-container"></div>
+      </div>
+    </main>
+
+    <footer>
+      <div>Tip: Press "S" then click a node to set Start. Press "E" then click to set End.</div>
+      <div class="credits">&copy; <span id="currentYear"></span> Made by <strong>Prajjwal Maharjan</strong></div>
+    </footer>
+  </div>
+
+  <!-- Guide modal -->
+  <div id="guideModal" class="guide-modal" role="dialog" aria-modal="true" aria-hidden="true">
+    <div class="guide-overlay" data-close></div>
+    <div class="guide-content">
+      <button id="closeGuideBtn" class="close" aria-label="Close guide">×</button>
+      <h2>Pathfinding Visualizer — Guide</h2>
+      <section>
+        <h3>Objective</h3>
+        <p>This tool demonstrates common pathfinding algorithms and lets you experiment with walls, weighted nodes, mazes and animation speed.</p>
+      </section>
+      <section>
+        <h3>How to use</h3>
+        <ul>
+          <li>Left click + drag: draw walls.</li>
+          <li>Press <strong>S</strong> then click: set Start node.</li>
+          <li>Press <strong>E</strong> then click: set End node.</li>
+          <li>Enable <strong>Weights</strong>, then Shift+click or right-click a node to toggle a weighted node with the chosen value.</li>
+          <li>Use <strong>Grid Size</strong>, <strong>Animation Speed</strong> and <strong>Random Maze</strong> to explore variations.</li>
+        </ul>
+      </section>
+      <section>
+        <h3>Algorithms</h3>
+        <ul>
+          <li><strong>BFS</strong>: breadth-first search — finds the shortest path in unweighted grids (by number of steps).</li>
+          <li><strong>DFS</strong>: depth-first search — explores deeply; not guaranteed shortest path.</li>
+          <li><strong>Dijkstra</strong>: handles weighted nodes and finds true lowest-cost paths.</li>
+          <li><strong>A*</strong>: heuristic search (Manhattan) — usually faster than Dijkstra when heuristic fits the grid.</li>
+        </ul>
+      </section>
+      <section>
+        <h3>Tips & Examples</h3>
+        <ul>
+          <li>Give weights to simulate rough terrain — increase weight value for more costly nodes.</li>
+          <li>Use maze generator to create challenging layouts.</li>
+          <li>Lower animation speed to better observe algorithm behavior, or speed it up for quick runs.</li>
+        </ul>
+      </section>
+      <footer class="guide-footer">Happy exploring — try different algorithms and weights to see how paths change.</footer>
+    </div>
+  </div>
+
+  <!-- Result card (centered) -->
+  <div id="resultCard" class="result-card" aria-hidden="true">
+    <div class="result-overlay" data-close></div>
+    <div class="result-content" role="region" aria-label="Run results">
+      <button id="closeResultBtn" class="close" aria-label="Close results">×</button>
+      <h2 id="resultTitle">Run Results</h2>
+      <div class="result-body">
+        <div class="result-row"><strong>Algorithm:</strong> <span id="resAlg">-</span></div>
+        <div class="result-row"><strong>Visited nodes:</strong> <span id="resVisited">0</span></div>
+        <div class="result-row"><strong>Path length:</strong> <span id="resPathLen">0</span></div>
+        <div class="result-row"><strong>Total path cost:</strong> <span id="resPathCost">0</span></div>
+        <div class="result-row"><strong>Algorithm time:</strong> <span id="resAlgTime">0 ms</span></div>
+        <div class="result-row"><strong>Visualization time:</strong> <span id="resVisTime">0 ms</span></div>
+      </div>
+      <details class="result-details">
+        <summary>More depth / breakdown</summary>
+        <div id="resDetailsContent">
+          <p>Path nodes and weights:</p>
+          <ul id="resPathNodes"></ul>
+        </div>
+      </details>
+      <div class="result-actions">
+        <button id="closeResultAction" class="primary">Close</button>
+      </div>
+    </div>
+  </div>
+  <script src="script.js"></script>
+</body>
+</html>
